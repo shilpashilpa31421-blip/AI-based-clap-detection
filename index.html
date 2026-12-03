@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clap Detection System</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/audio@0.8.5/dist/teachablemachine-audio.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #eaf2f8;
+            padding: 40px;
+        }
+
+        .container {
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            max-width: 500px;
+            margin: auto;
+            box-shadow: 0 0 12px gray;
+        }
+
+        h1 {
+            color: #154360;
+        }
+
+        button {
+            padding: 12px 25px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            background: #2874a6;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+        #stopBtn {
+            background: #c0392b;
+        }
+
+        #result {
+            font-size: 25px;
+            font-weight: bold;
+            margin-top: 25px;
+        }
+
+        #confidence {
+            font-size: 18px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>CLAP DETECTION SYSTEM</h1>
+
+    <p>Clap your hands near the microphone.</p>
+
+    <button onclick="startDetection()">Start Detection</button>
+
+    <button id="stopBtn" onclick="stopDetection()">Stop Detection</button>
+
+    <div id="result">Waiting to Start...</div>
+
+    <div id="confidence">Confidence: 0%</div>
+
+    <p id="status">Status: Not Started</p>
+
+</div>
+
+<script>
+
+    const URL =
+    "https://teachablemachine.withgoogle.com/models/U9Y3koX4z/";
+
+    let model;
+
+    let isRunning = false;
+
+    // Must match the clap class in your trained model
+    const CLAP_LABEL = "clap";
+
+    async function startDetection() {
+
+        try {
+
+            document.getElementById("status").innerText =
+            "Loading Model...";
+
+            model = await tmAudio.load(
+                URL + "model.json",
+                URL + "metadata.json"
+            );
+
+            document.getElementById("status").innerText =
+            "Model Loaded. Starting Microphone...";
+
+            await model.listen(result => {
+
+                if (!isRunning) return;
+
+                const labels = model.wordLabels();
+
+                let maxIndex = 0;
+
+                for (let i = 1; i < result.length; i++) {
+                    if (result[i] > result[maxIndex]) {
+                        maxIndex = i;
+                    }
+                }
+
+                const detectedLabel =
+                    labels[maxIndex].toLowerCase();
+
+                const confidence = result[maxIndex];
+
+                document.getElementById("confidence").innerText =
+                    "Confidence: " +
+                    (confidence * 100).toFixed(2) + "%";
+
+                if (
+                    detectedLabel.includes(CLAP_LABEL) &&
+                    confidence >= 0.70
+                ) {
+
+                    document.getElementById("result").innerText =
+                    "👏 CLAP DETECTED!";
+
+                    document.getElementById("result").style.color =
+                    "green";
+
+                } else {
+
+                    document.getElementById("result").innerText =
+                    "NO CLAP DETECTED";
+
+                    document.getElementById("result").style.color =
+                    "red";
+
+                }
+
+            }, {
+                probabilityThreshold: 0,
+                invokeCallbackOnNoiseAndUnknown: true,
+                overlapFactor: 0.50
+            });
+
+            isRunning = true;
+
+            document.getElementById("status").innerText =
+            "Status: Microphone Active";
+
+        } catch (error) {
+
+            document.getElementById("status").innerText =
+            "Error: " + error.message;
+
+            console.error(error);
+
+        }
+    }
+
+    function stopDetection() {
+
+        isRunning = false;
+
+        if (model) {
+            model.stopListening();
+        }
+
+        document.getElementById("result").innerText =
+        "Detection Stopped";
+
+        document.getElementById("confidence").innerText =
+        "Confidence: 0%";
+
+        document.getElementById("status").innerText =
+        "Status: Stopped";
+
+    }
+
+</script>
+
+</body>
+</html>
